@@ -199,7 +199,7 @@ def install(root, recipe, source_dir, reserve, threads):
         (stage / 'recipe.json').write_bytes(canonical(recipe) + b'\n')
         (stage / 'RESOURCE_LICENSE.txt').write_text(recipe['source'] + '\n\n' + recipe['license'] + '\n')
         inventory = [dict(name=p.name, size=p.stat().st_size, sha256=sha(p)) for p in sorted(stage.iterdir())]
-        record = dict(schema='taffish.vsearch.db.v1', app_release='2.32.0-r1', resource=unit,
+        record = dict(schema='taffish.vsearch.db.v1', app_release='2.33.0-r1', resource=unit,
                       recipe_sha256=identity, files=inventory)
         (stage / 'manifest.json').write_bytes(canonical(record) + b'\n')
         (stage / 'READY').write_text(sha(stage / 'manifest.json') + '\n')
@@ -225,7 +225,7 @@ def main():
         epilog='Use an existing installer-owned private/site root. Members: 0755/0644. No --force; '
         'quarantine exact damaged members only after confirming no installer is running. '
         'Repeat network installation to resume. Always use actual writable/read-only backend binds.')
-    parser.add_argument('--version', action='version', version='vsearch-db 2.32.0-r1')
+    parser.add_argument('--version', action='version', version='vsearch-db 2.33.0-r1')
     sub = parser.add_subparsers(dest='command', required=True)
     prepare = sub.add_parser('install')
     prepare.add_argument('--recipe', required=True, type=Path)

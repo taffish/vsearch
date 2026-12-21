@@ -57,9 +57,10 @@ def seed():
 
 def identity():
     output = run('--version')
-    assert re.search(r'^vsearch v2\.32\.0_(?:linux_x86_64|linux_aarch64),', output, re.M), output
+    assert re.search(r'^vsearch v2\.33\.0_(?:linux_x86_64|linux_aarch64),', output, re.M), output
     help_text = run('--help')
-    for option in ('--usearch_global', '--fastq_mergepairs', '--uchime_denovo', '--sintax', '--scramble', '--fastx_syncpairs'):
+    for option in ('--usearch_global', '--fastq_mergepairs', '--uchime_denovo', '--sintax', '--scramble', '--fastx_syncpairs',
+                   '--search_global', '--search_oligodb', '--cons_notruncate', '--minclustersize'):
         assert option in help_text, option
     result = subprocess.run(['ldd', '/opt/vsearch/bin/vsearch'], capture_output=True, text=True)
     assert result.returncode == 0 and 'not found' not in result.stdout + result.stderr, result
@@ -129,6 +130,23 @@ def delta():
     run('--usearch_global', 'query.fa', '--db', 'db.fa', '--id', 'nan', '--blast6out', 'invalid.tsv', bad=True)
 
 
+def current():
+    seq = seed()
+    Path('comments.fa').write_text(f';file\n>q\n{seq[:80]}\n;middle\n{seq[80:]}\n')
+    run('--search_global', 'comments.fa', '--db', 'db.fa', '--id', '0', '--iddef', '5',
+        '--userout', 'scores.tsv', '--userfields', 'query+target+id5', '--threads', '1')
+    rows = [line.split('\t') for line in Path('scores.tsv').read_text().splitlines()]
+    assert len(rows) == 2 and rows[0][0] == 'q' and float(rows[0][2]) == 100
+    Path('tokens.fa').write_text(f'>x\n{seq[40:60]}\n')
+    run('--search_oligodb', 'query.fa', '--db', 'tokens.fa', '--maxdiffs', '0',
+        '--userout', 'coords.tsv', '--userfields', 'query+target+qlo+qhi', '--threads', '1')
+    assert Path('coords.tsv').read_text().split() == ['query1', 'x', '41', '60']
+    run('--cluster_fast', 'reads.fa', '--id', '0.97', '--minclustersize', '4',
+        '--cons_notruncate', '--centroids', 'none.fa', '--uc', 'all.uc', '--threads', '1')
+    assert not fasta('none.fa') and Path('all.uc').stat().st_size > 0
+    run('--search_global', 'comments.fa', '--query', 'other.fa', '--blast6out', 'bad.tsv', bad=True)
+
+
 def database():
     seed()
     run('--makeudb_usearch', 'db.fa', '--output', 'db.udb', '--dbmask', 'none')
@@ -148,7 +166,7 @@ def database():
 
 
 if __name__ == '__main__':
-    modes = {'identity': identity, 'core': core, 'fastq': fastq_paths, 'delta': delta, 'database': database}
+    modes = {'identity': identity, 'core': core, 'fastq': fastq_paths, 'delta': delta, 'current': current, 'database': database}
     mode = sys.argv[1]
     assert mode in modes, mode
     with tempfile.TemporaryDirectory(prefix='taf-vsearch-' + mode + '-') as scratch:

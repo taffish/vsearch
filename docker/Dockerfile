@@ -1,12 +1,14 @@
 FROM debian:12-slim@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251
-ARG VSEARCH_VERSION=2.32.0
+ARG VSEARCH_VERSION=2.33.0
 ARG TARGETARCH
-ARG VSEARCH_AMD64_SHA256=c9d7ad4e10e942286ad84004a913e0f2f82957f6156c97a7d6d2389750dd6e41
-ARG VSEARCH_ARM64_SHA256=43296e39f29aa7fcd5e3aadcc1a3f0dee910840d8d0d84cf07a78c61b4a75a11
-ARG VSEARCH_SOURCE_SHA256=99578a8b960a0fb87c1f19dc65aedecddc01cfa91851b697dac8294dd08a6ceb
+ARG VSEARCH_AMD64_SHA256=7e24c6f66eac2b85fbc4006611b09e4cc0857a530a2ad6c785fe473cb56db6dd
+ARG VSEARCH_ARM64_SHA256=b5be6437501c5c545997b6bf10b4ced9fc45d26b2675c1e097d4a758672ac977
+ARG VSEARCH_SOURCE_SHA256=07354703aa198c82f03bb10ec890a401c03cfd60fab985107700ba427237dff8
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 \
-    TAFFISH_ENV=TAFFISH TAFFISH_NAME=vsearch TAFFISH_VERSION=2.32.0 TAFFISH_RELEASE=1
+    TAFFISH_ENV=TAFFISH TAFFISH_NAME=vsearch TAFFISH_VERSION=2.33.0 TAFFISH_RELEASE=1
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+# Debian packages can drift. Compare dpkg-packages.tsv and runtime checks on rebuild.
+# If mirrors fail, retry against official Debian repositories with signatures intact.
 RUN set -eux; \
     for attempt in 1 2 3 4 5; do \
       if apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
@@ -16,6 +18,8 @@ RUN set -eux; \
       apt-get clean; rm -rf /var/lib/apt/lists/*; sleep 5; \
     done; \
     rm -rf /var/lib/apt/lists/*
+# Official v2.33.0 assets only. Verify binaries against SHA256SUMS and source against
+# the release asset digest. On mismatch stop and recover verified bytes for this tag.
 RUN set -eux; \
     arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
     case "$arch" in \
@@ -41,7 +45,7 @@ RUN set -eux; \
     cp /tmp/vsearch-source/completion/README.md /opt/vsearch/share/completion/; \
     cp /tmp/vsearch-source/NEWS /opt/vsearch/share/doc/; \
     ln -s /opt/vsearch/bin/vsearch /usr/local/bin/vsearch; \
-    printf 'tag=v%s\ncommit=d44d6da51f7fe0b4281f02af76d04923f2075e61\nasset=%s\nasset_sha256=%s\nsource_sha256=%s\n' \
+    printf 'tag=v%s\ncommit=c5b5f1e94b9c1c385fd614bb6e63cb3cdde24cef\nasset=%s\nasset_sha256=%s\nsource_sha256=%s\n' \
       "$VSEARCH_VERSION" "$asset" "$sha256" "$VSEARCH_SOURCE_SHA256" > /opt/vsearch/share/doc/source.txt; \
     dpkg-query -W > /opt/vsearch/share/doc/dpkg-packages.tsv; \
     rm -rf /tmp/binary.tar.gz /tmp/source.tar.gz /tmp/vsearch-binary /tmp/vsearch-source
@@ -50,6 +54,6 @@ COPY docker/vsearch-smoke.py docker/vsearch-resource-smoke.py /opt/vsearch/share
 RUN set -eux; chmod 0755 /usr/local/bin/vsearch-db; \
     python3 /opt/vsearch/share/testdata/vsearch-smoke.py identity; \
     python3 /opt/vsearch/share/testdata/vsearch-smoke.py core; \
-    vsearch-db --version
+    test "$(vsearch-db --version)" = "vsearch-db 2.33.0-r1"
 WORKDIR /work
 ENTRYPOINT []
