@@ -1,9 +1,107 @@
 # VSEARCH
 
+VSEARCH searches and clusters nucleotide sequences, removes duplicates and detects potential chimeras.
+
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `vsearch` · `2.33.0-r1` · [Upstream](https://github.com/torognes/vsearch) · [TAFFISH Hub](https://taffish.github.io/en/apps/vsearch/2.33.0-r1/)
+
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
+
+## Installation
+
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
+
+```sh
+taf update
+taf install vsearch 2.33.0-r1
+```
+
+## Quick Start
+
+Supply FASTA reads in `reads.fa` and a new target name.
+
+```sh
+taf-vsearch-v2.33.0-r1 vsearch --fastx_uniques reads.fa --fastaout unique.fa --sizeout
+```
+
+Inspect the unique records and abundance labels in `unique.fa`.
+
+## Usage
+
+### Usage and outputs
+
+```sh
+taf-vsearch --help                  # installed wrapper task help
+taf-vsearch vsearch --help          # upstream options
+taf-vsearch -- --version            # default-command option forwarding
+taf-vsearch vsearch --fastx_uniques reads.fa --fastaout unique.fa --sizeout
+taf-vsearch vsearch --cluster_fast unique.fa --id 0.97 --centroids otus.fa --uc clusters.uc
+taf-vsearch vsearch --usearch_global query.fa --db reference.fa --id 0.97 --blast6out hits.tsv
+taf-vsearch vsearch --fastq_mergepairs R1.fq --reverse R2.fq --fastqout merged.fq --tabbedout merge.tsv
+taf-vsearch vsearch --scramble reads.fa --scramble_kmer 2 --randseed 42 --fastaout shuffled.fa
+```
+
+Run from a writable working directory containing your inputs; normal commands do
+not download resources. FASTA/FASTQ gzip and bzip2 input is supported. Search gives
+BLAST6/SAM/alignment or selected tabular outputs; clustering gives centroids/UC/
+OTU tables; filters/merges give sequence files. Explicitly select thresholds,
+masking, strand, thread count and output names. Existing output paths can be
+overwritten by upstream: use a new output directory. Large comparisons require
+substantial RAM; tiny smoke is not scientific or production-scale qualification.
+
+#### Result locations and write safety
+
+The [bundled command description](docs/interface.cwl) includes the full
+command selectors, allowed option sets and examples. Examples use illustrative
+input names. The wrapper maps the working directory. Supply resources and
+collect named files yourself. Single-dash spellings are accepted by the native
+parser. Use explicit `vsearch` to avoid wrapper help and version dispatch.
+
+| Task | Where to look |
+| --- | --- |
+| Matching and comparison | BLAST6 tables, SAM, alignments, segment FASTA, selected fields, matching and nonmatching records. Empty output can mean no qualifying match. |
+| Groups and abundance | FASTA representatives, per-cluster files, consensus, MSA, profile, UC assignments, BIOM, classic OTU and mothur tables. |
+| Filtering, conversion and pairing | Named FASTA or FASTQ outputs and optional rejected, unpaired or reverse files. `--tabbedout` on merging includes failed decisions. |
+| Detection and assignment | Separate FASTA partitions, UCHIME text and alignments, SINTAX or orientation tables. |
+| Statistics | `--fastq_chars` and `--udbinfo` report on stderr. `--fastq_stats` requires `--log`. `--udbstats` without `--log` only prints a loading summary. Expected-error tables use `--output`. |
+| Index and export | `--makeudb_usearch` writes binary UDB. `--udb2fasta` exports stored letters, including masking. |
+
+**Use separate, new names for all results, inputs and logs.** Opening a path can
+truncate existing data even if a command fails. Many text writers treat `-`
+as stdout. `--makeudb_usearch --output -` instead opens a literal file named
+`-` before reading the input. `--clusters -` creates numbered files such as
+`-0`. Give the index a fresh filename and use a new empty directory for every
+cluster prefix. Redirect only one output stream at a time.
+
+### TAFFISH help
+
+```sh
+taf-vsearch-v2.33.0-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/vsearch/2.33.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+VSEARCH reads FASTA, FASTQ and SFF, including gzip- or bzip2-compressed FASTA and FASTQ. Outputs can include sequence files, cluster assignments and tabular hits. Keep inputs, outputs and logs on distinct paths to prevent data loss.
+
+## Technical Details
+
+Release: [v2.33.0-r1](https://github.com/taffish/vsearch/tree/v2.33.0-r1) · [Package manifest](https://github.com/taffish/vsearch/blob/4008482ac239a4b98a0177ae15afb8476be22489/taffish.toml) · Image: `ghcr.io/taffish/vsearch:2.33.0-r1`
+
+<details>
+<summary>Package overview</summary>
+
 TAFFISH tool app for [VSEARCH](https://github.com/torognes/vsearch), an open-source
 nucleotide sequence processing and global-search CLI.
 
-## Identity and installation
+</details>
+
+<details>
+<summary>Identity and installation</summary>
 
 - Package: `vsearch 2.33.0-r1`; command: `taf-vsearch`.
 - Image: `ghcr.io/taffish/vsearch:2.33.0-r1`.
@@ -13,7 +111,7 @@ nucleotide sequence processing and global-search CLI.
 - Runtime: unmodified official, SHA256-verified release binaries; no algorithm patches.
 - Wrapper: Apache-2.0; upstream: GPL-3.0-or-later OR BSD-2-Clause.
 
-Once this candidate is published and indexed, install the pinned app:
+Install the pinned app:
 
 ```sh
 taf update
@@ -28,7 +126,10 @@ The unversioned alias follows the latest installed local version; use the
 versioned command when this exact package is required. For an argument containing
 spaces preserve an inner quote, for example `--db "'references/my db.fa'"`.
 
-## Scope and upstream changes
+</details>
+
+<details>
+<summary>Scope and upstream changes</summary>
 
 The complete upstream CLI is exposed: clustering, dereplication, chimera detection,
 FASTA/FASTQ/SFF processing, paired-read merging, global/exact search, SINTAX and UDB.
@@ -74,52 +175,10 @@ release. They remain separately installed integrations. GPU, browser ports and
 GUI lifecycle handling are N/A. The experimental C++ API/development SDK, BIOM
 conversion tools and downstream reports are outside this CLI runtime.
 
-## Usage and outputs
+</details>
 
-```sh
-taf-vsearch --help                  # installed wrapper task help
-taf-vsearch vsearch --help          # upstream options
-taf-vsearch -- --version            # default-command option forwarding
-taf-vsearch vsearch --fastx_uniques reads.fa --fastaout unique.fa --sizeout
-taf-vsearch vsearch --cluster_fast unique.fa --id 0.97 --centroids otus.fa --uc clusters.uc
-taf-vsearch vsearch --usearch_global query.fa --db reference.fa --id 0.97 --blast6out hits.tsv
-taf-vsearch vsearch --fastq_mergepairs R1.fq --reverse R2.fq --fastqout merged.fq --tabbedout merge.tsv
-taf-vsearch vsearch --scramble reads.fa --scramble_kmer 2 --randseed 42 --fastaout shuffled.fa
-```
-
-Run from a writable working directory containing your inputs; normal commands do
-not download resources. FASTA/FASTQ gzip and bzip2 input is supported. Search gives
-BLAST6/SAM/alignment or selected tabular outputs; clustering gives centroids/UC/
-OTU tables; filters/merges give sequence files. Explicitly select thresholds,
-masking, strand, thread count and output names. Existing output paths can be
-overwritten by upstream: use a new output directory. Large comparisons require
-substantial RAM; tiny smoke is not scientific or production-scale qualification.
-
-### Result locations and write safety
-
-The [bundled command description](docs/interface.cwl) includes the full
-command selectors, allowed option sets and examples. Examples use illustrative
-input names. The wrapper maps the working directory. Supply resources and
-collect named files yourself. Single-dash spellings are accepted by the native
-parser. Use explicit `vsearch` to avoid wrapper help and version dispatch.
-
-| Task | Where to look |
-| --- | --- |
-| Matching and comparison | BLAST6 tables, SAM, alignments, segment FASTA, selected fields, matching and nonmatching records. Empty output can mean no qualifying match. |
-| Groups and abundance | FASTA representatives, per-cluster files, consensus, MSA, profile, UC assignments, BIOM, classic OTU and mothur tables. |
-| Filtering, conversion and pairing | Named FASTA or FASTQ outputs and optional rejected, unpaired or reverse files. `--tabbedout` on merging includes failed decisions. |
-| Detection and assignment | Separate FASTA partitions, UCHIME text and alignments, SINTAX or orientation tables. |
-| Statistics | `--fastq_chars` and `--udbinfo` report on stderr. `--fastq_stats` requires `--log`. `--udbstats` without `--log` only prints a loading summary. Expected-error tables use `--output`. |
-| Index and export | `--makeudb_usearch` writes binary UDB. `--udb2fasta` exports stored letters, including masking. |
-
-**Use separate, new names for all results, inputs and logs.** Opening a path can
-truncate existing data even if a command fails. Many text writers treat `-`
-as stdout. `--makeudb_usearch --output -` instead opens a literal file named
-`-` before reading the input. `--clusters -` creates numbered files such as
-`-0`. Give the index a fresh filename and use a new empty directory for every
-cluster prefix. Redirect only one output stream at a time.
-
-## Reference and taxonomy resources
+<details>
+<summary>Reference and taxonomy resources</summary>
 
 Project-specific FASTA is user input. Reusable public reference/taxonomy releases
 are selectable resources, not a mandatory universal database. Nothing is bundled
@@ -172,7 +231,7 @@ exist, be owned by the installer, and not be group/world writable. A site
 administrator can prepare it once with an authorized installation account;
 ordinary users then bind it read-only and never need root. Do not use `chmod 777`.
 
-### Prepare once, then reuse
+#### Prepare once, then reuse
 
 Place `recipe.json` in the current working directory. Use a physical absolute host
 path without symlink components and with permissions allowing intended readers:
@@ -231,7 +290,10 @@ member can be rechecked with the same recipe. Use a new version for changed
 inputs. The helper checks recorded bytes and permissions against a trusted
 manifest. Do not accept an untrusted root or replace directories during use.
 
-## Backend, write map and validation
+</details>
+
+<details>
+<summary>Backend, write map and validation</summary>
 
 Docker/Podman execute native Linux images; on macOS they use Linux VMs. Apptainer
 runs on native Linux with an actual read-only SIF. All three use the same thin
@@ -277,7 +339,13 @@ manual pages, completion scripts, licenses and package inventory.
 The base is pinned by digest. Debian package versions can change with mirror
 updates. Verify `/opt/vsearch/share/doc/dpkg-packages.tsv` on rebuild.
 
-## License and citation
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: GPL-3.0-or-later OR BSD-2-Clause.
 
 Upstream license files are retained in `/opt/vsearch/share/licenses`; Debian
 dependency notices remain under `/usr/share/doc`. No license notices are stripped.
@@ -346,3 +414,7 @@ VSEARCH: a versatile open source tool for metagenomics
   ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
   POSSIBILITY OF SUCH DAMAGE.
 ```
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
