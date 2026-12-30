@@ -8,6 +8,12 @@ VSEARCH searches and clusters nucleotide sequences, removes duplicates and detec
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+VSEARCH 2.33.0 provides `vsearch` for nucleotide searches, clustering and FASTA or FASTQ processing. The `vsearch-db` helper can download or import a selected external database. Analysis never chooses or downloads a database automatically.
+
+Use fresh filenames. With `--makeudb_usearch`, `--output -` truncates a file literally named `-`.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
