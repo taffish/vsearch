@@ -8,7 +8,7 @@ VSEARCH is developed by the [VSEARCH project](https://github.com/torognes/vsearc
 
 **TAFFISH Tool** · `vsearch` · `2.33.0-r1`
 
-📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/vsearch/2.33.0-r1/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/vsearch/2.33.0-r1/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/vsearch) and [GHCR](https://github.com/taffish/vsearch/pkgs/container/vsearch).
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
